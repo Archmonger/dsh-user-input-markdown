@@ -24,6 +24,14 @@
 //   plain <span> with the same text the built-in renderer would have drawn,
 //   rather than crashing the bubble.
 //
+// Layout parity: the chat bubble sets `white-space: pre-wrap` so plain text
+// keeps the sender's line breaks. That value inherits into every descendant,
+// and the markdown parser emits literal newline text nodes between block
+// nodes — under pre-wrap each of those would draw as an extra visible blank
+// line, producing large gaps the assistant area (white-space: normal) never
+// shows. The renderer below therefore resets white-space to normal on a
+// box-less wrapper, so user bubbles lay out exactly like LLM responses.
+//
 // Plain JavaScript inside DSH's module wrapper, so this package needs no build
 // step: React and the markdown primitives come from the shell's module table.
 window.__ModuleLoader__.load({
@@ -150,7 +158,15 @@ window.__ModuleLoader__.load({
         // Primitives unavailable at boot: degrade to the plain-text look.
         return h('span', null, text);
       }
-      return h(MarkdownText, { text, streaming: false, labels });
+      // Box-less (display:contents) wrapper resetting the bubble's inherited
+      // white-space:pre-wrap back to normal — see the layout-parity note at
+      // the top of this file. Without it the parser's between-block newline
+      // text nodes would render as extra blank lines.
+      return h(
+        'div',
+        { style: { display: 'contents', whiteSpace: 'normal' } },
+        h(MarkdownText, { text, streaming: false, labels }),
+      );
     }
 
     function apply(ctx) {

@@ -64,9 +64,12 @@ labels, `streaming: false`), and both graceful-degradation paths.
 ## Known behavior notes
 
 - DSH's markdown parser does not use `breaks: true`: a single newline inside a
-  paragraph is a soft break. Inside user bubbles this is invisible either way,
-  because the bubble's `white-space: pre-wrap` is inherited by the markdown
-  root, so casual multi-line text keeps its line breaks.
+  paragraph is a soft break and collapses to a space, exactly as in assistant
+  messages. The chat bubble sets `white-space: pre-wrap` for plain text; that
+  value would inherit into the markdown subtree and draw the parser's
+  between-block newline text nodes as extra blank lines (large gaps), so the
+  plugin resets `white-space: normal` on a box-less wrapper around
+  `MarkdownText` — user bubbles lay out identically to LLM responses.
 - Markdown block elements (headings, lists, code fences) get their normal
   block styling inside the bubble, as in assistant messages.
 
@@ -122,10 +125,12 @@ node test/smoke.mjs   # 结构化 + 行为冒烟测试（无需浏览器）
 
 ### 已知行为说明
 
-- DSH 的 Markdown 解析器未启用 `breaks: true`：段落内的单个换行是软换行。
-  在用户气泡中这一点无论如何在视觉上都没有差别，因为气泡的
-  `white-space: pre-wrap` 会被 Markdown 根元素继承，所以随意的多行文本
-  仍能保留换行。
+- DSH 的 Markdown 解析器未启用 `breaks: true`：段落内的单个换行是软换行，
+  会收敛为一个空格，与助手消息完全一致。聊天气泡为纯文本设置了
+  `white-space: pre-wrap`；该值若被 Markdown 子树继承，解析器产生的
+  块间换行文本节点就会被绘制成多余的空行（产生大间隙），因此插件在
+  `MarkdownText` 外围的一层无盒包装元素上把 `white-space` 重置为
+  `normal` —— 用户气泡的排版与 LLM 回复完全一致。
 - Markdown 块级元素（标题、列表、代码围栏）在气泡中获得与助手消息
   相同的常规块级样式。
 

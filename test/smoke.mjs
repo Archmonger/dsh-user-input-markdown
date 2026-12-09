@@ -9,8 +9,10 @@
 // - the dictionaries registered for all eight languages,
 // - the slot entry: key 'text' at priority 0 on 'conversation.user.text.node'
 //   (lowest priority renders, so it shadows the built-in PlainUserText @100),
-// - the component renders MarkdownText with node.data.display ?? node.data.text,
-//   reference-stable labels and streaming: false,
+// - the component wraps MarkdownText in a box-less white-space:normal wrapper
+//   (layout parity with the assistant area) and renders
+//   node.data.display ?? node.data.text with reference-stable labels and
+//   streaming: false,
 // - graceful degradation when the primitives module is unavailable.
 //
 // Run with: node test/smoke.mjs
@@ -153,21 +155,25 @@ assert.ok(registrations.effects.includes('user-input-markdown: dictionaries'));
 // --- component: renders MarkdownText from the right text source ---
 const t = (key) => `t:${key}`;
 const element = component({ node: { data: { text: '**bold**' } }, t });
-assert.equal(element.type, MarkdownTextStub);
-assert.equal(element.props.text, '**bold**');
-assert.equal(element.props.streaming, false);
-assert.equal(element.props.labels.code.copyLabel, 't:copy');
-assert.equal(element.props.labels.code.copiedLabel, 't:copied');
-assert.equal(element.props.labels.code.toolbarLabels.codeLabel, 't:codeBlock.title');
-assert.equal(element.props.labels.code.toolbarLabels.wrapLabel, 't:codeBlock.wrap');
-assert.equal(element.props.labels.code.toolbarLabels.unwrapLabel, 't:codeBlock.unwrap');
-assert.equal(element.props.labels.footnotes, 't:markdown.footnotes');
+assert.equal(element.type, 'div');
+assert.equal(element.props.style.display, 'contents');
+assert.equal(element.props.style.whiteSpace, 'normal');
+const markdownElement = Array.from(element.children)[0];
+assert.equal(markdownElement.type, MarkdownTextStub);
+assert.equal(markdownElement.props.text, '**bold**');
+assert.equal(markdownElement.props.streaming, false);
+assert.equal(markdownElement.props.labels.code.copyLabel, 't:copy');
+assert.equal(markdownElement.props.labels.code.copiedLabel, 't:copied');
+assert.equal(markdownElement.props.labels.code.toolbarLabels.codeLabel, 't:codeBlock.title');
+assert.equal(markdownElement.props.labels.code.toolbarLabels.wrapLabel, 't:codeBlock.wrap');
+assert.equal(markdownElement.props.labels.code.toolbarLabels.unwrapLabel, 't:codeBlock.unwrap');
+assert.equal(markdownElement.props.labels.footnotes, 't:markdown.footnotes');
 
 // whitespace-policy display wins over raw text, exactly like PlainUserText
 const displayElement = component(
   { node: { data: { text: 'raw', display: 'shown' } }, t },
 );
-assert.equal(displayElement.props.text, 'shown');
+assert.equal(Array.from(displayElement.children)[0].props.text, 'shown');
 
 // --- graceful degradation when primitives are unavailable ---
 const degraded = runFactory({ subpathThrows: true, rootThrows: true });
@@ -183,6 +189,6 @@ const rootFallback = runFactory({ subpathThrows: true });
 const { registrations: rootRegs, ctx: rootCtx } = makeCtx();
 rootFallback.apply(rootCtx);
 const rootElement = rootRegs.slots[0].component({ node: { data: { text: 'x' } }, t });
-assert.equal(rootElement.type, MarkdownTextStub);
+assert.equal(Array.from(rootElement.children)[0].type, MarkdownTextStub);
 
 console.log('ok - dsh-user-input-markdown smoke tests passed');
