@@ -6,6 +6,9 @@ Render your submitted chat bubbles as markdown in [DeepSeek Harness](https://git
 
 By default DSH draws user input text verbatim (`PlainUserText`), so `**bold**` or fenced code blocks you type appear as raw source in your own bubbles. This plugin re-renders those bubbles through `MarkdownText`, the same component that renders assistant messages, with the same GFM+math parsing, code-fence chrome, and locale labels.
 
+Install: `dsh plugin --profile web add dsh-user-input-markdown`, or from a local
+folder: `dsh plugin add link:/path/to/dsh-user-input-markdown`.
+
 ## How it works
 
 DSH renders the body of a user message through the keyed slot
@@ -40,7 +43,13 @@ wrapper — no build step, no bundler, no dependencies of its own.
 
 ## Install
 
-From a local folder with the DSH CLI:
+From npm:
+
+```bash
+dsh plugin --profile web add dsh-user-input-markdown
+```
+
+Or from a local folder with the DSH CLI:
 
 ```bash
 dsh plugin add link:/path/to/dsh-user-input-markdown
@@ -73,6 +82,11 @@ labels, `streaming: false`), and both graceful-degradation paths.
 - Markdown block elements (headings, lists, code fences) get their normal
   block styling inside the bubble, as in assistant messages.
 
+## Listing
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this
+repository and display its plugin information.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
@@ -103,7 +117,13 @@ Markdown 渲染器：
 
 ### 安装
 
-使用 DSH CLI 从本地文件夹安装：
+从 npm 安装：
+
+```bash
+dsh plugin --profile web add dsh-user-input-markdown
+```
+
+或使用 DSH CLI 从本地文件夹安装：
 
 ```bash
 dsh plugin add link:/path/to/dsh-user-input-markdown
@@ -133,6 +153,10 @@ node test/smoke.mjs   # 结构化 + 行为冒烟测试（无需浏览器）
   `normal` —— 用户气泡的排版与 LLM 回复完全一致。
 - Markdown 块级元素（标题、列表、代码围栏）在气泡中获得与助手消息
   相同的常规块级样式。
+
+### 收录声明
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
 
 ### 许可证
 
