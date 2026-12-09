@@ -1,5 +1,7 @@
 # dsh-user-input-markdown
 
+**English** | [简体中文](#简体中文)
+
 Render your submitted chat bubbles as markdown in [DeepSeek Harness](https://github.com/anthropics/dsh) (DSH) — using the exact native markdown path DSH uses for LLM responses.
 
 By default DSH draws user input text verbatim (`PlainUserText`), so `**bold**` or fenced code blocks you type appear as raw source in your own bubbles. This plugin re-renders those bubbles through `MarkdownText`, the same component that renders assistant messages, with the same GFM+math parsing, code-fence chrome, and locale labels.
@@ -71,3 +73,62 @@ labels, `streaming: false`), and both graceful-degradation paths.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+---
+
+## 简体中文
+
+将你在 [DeepSeek Harness](https://github.com/anthropics/dsh)（DSH）中发送的聊天消息气泡按 Markdown 渲染 —— 使用的正是 DSH 渲染 LLM 回复的原生 Markdown 管线。
+
+默认情况下，DSH 会原样显示用户输入的文本（`PlainUserText`），因此你输入的 `**粗体**` 或围栏代码块在自己的气泡中只会显示为原始源码。本插件通过 `MarkdownText` 重新渲染这些气泡 —— 与渲染助手消息完全相同的组件 —— 具备相同的 GFM+数学公式解析、代码围栏装饰和多语言标签。
+
+### 工作原理
+
+DSH 通过带键槽位 `conversation.user.text.node` 渲染用户消息的正文。内置条目（键 `text`，优先级 100）渲染纯文本节点；另一个条目（键 `session`）渲染会话引用 chips。
+
+本插件为同一个键 `text` 注册一个**优先级 0** 的条目。槽位单元格渲染其中优先级最低的活跃条目，因此 Markdown 渲染器会覆盖纯文本渲染器 —— 并且当插件被卸载时，DSH 会自动恢复内置渲染器。无需修补任何核心文件。
+
+Markdown 渲染器：
+
+- 读取与内置渲染器完全相同的文本来源（`node.data.display ?? node.data.text`），因此空白策略显示数据继续生效；
+- 不触碰会话引用 chips 及任何其他业务节点 —— 只有纯 `text` 节点会被转换为 Markdown；
+- 以 `streaming: false` 渲染，并在 `userInputMarkdown` 命名空间下注册标签字典（复制自 DSH 的基础 locale 字典），因此代码围栏工具栏和脚注标签在全部八种受支持语言中与助手消息保持一致；
+- 受益于 `ChatView` 在对话流外围已有的 `MarkdownDelegateProvider` —— 用户气泡中的围栏、链接和文件预览的行为与助手消息完全一致；
+- 若 UI primitives 模块在启动时不可用，则优雅降级为普通 `<span>`，而不会让气泡崩溃。
+
+客户端部分是一个位于 DSH `window.__ModuleLoader__` 包装器内的纯脚本 —— 无构建步骤、无打包器、自身无任何依赖。
+
+### 安装
+
+使用 DSH CLI 从本地文件夹安装：
+
+```bash
+dsh plugin add link:/path/to/dsh-user-input-markdown
+```
+
+然后重启 DSH 宿主（或重新加载 Web GUI），并发送一条包含 Markdown 的消息，
+例如 `**粗体**`、列表或围栏代码块。
+
+### 开发
+
+```bash
+node test/smoke.mjs   # 结构化 + 行为冒烟测试（无需浏览器）
+```
+
+测试将 `client.js` 加载到 Node `vm` 中，使用打桩的模块加载器和 cordis 上下文，
+然后断言包契约、注册的字典（8 种语言 × 6 个键）、槽位条目
+（`key: 'text'`、`priority: 0`、`locale: 'userInputMarkdown'`）、组件渲染输出
+（文本来源、标签、`streaming: false`）以及两条优雅降级路径。
+
+### 已知行为说明
+
+- DSH 的 Markdown 解析器未启用 `breaks: true`：段落内的单个换行是软换行。
+  在用户气泡中这一点无论如何在视觉上都没有差别，因为气泡的
+  `white-space: pre-wrap` 会被 Markdown 根元素继承，所以随意的多行文本
+  仍能保留换行。
+- Markdown 块级元素（标题、列表、代码围栏）在气泡中获得与助手消息
+  相同的常规块级样式。
+
+### 许可证
+
+MIT —— 见 [LICENSE](LICENSE)。
