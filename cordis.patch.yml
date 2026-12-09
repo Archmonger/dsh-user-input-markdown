@@ -1,0 +1,16 @@
+# dsh-user-input-markdown — profile bundle patch layer.
+#
+# Mounts the plugin as one normal Cordis row in the target profile (the
+# package's `main` → index.js host half runs as that row; it is a deliberate
+# no-op because the plugin is client-only). The package's `dsh.client`
+# metadata is scanned by the client-modules node half, and its client half
+# (exports["./client"] → client.js) is bundled into the Web client
+# automatically while this row is enabled.
+#
+# Install into any profile with:
+#   dsh plugin --profile <name> add link:/path/to/dsh-user-input-markdown
+# Restart DSH Desktop / the dsh process after installing or removing.
+
+- insert:
+    - id: dsh-user-input-markdown
+      name: dsh-user-input-markdown
