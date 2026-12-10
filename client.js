@@ -32,6 +32,21 @@
 // shows. The renderer below therefore resets white-space to normal on a
 // box-less wrapper, so user bubbles lay out exactly like LLM responses.
 //
+// Queue gate: the same 'conversation.user.text' factory also draws the
+// queued-message previews inside the session queue dock
+// (@deepseek-ai/dsh-client-ui-conversation QueueDock.tsx, both the queued and
+// the sending row). Those previews are deliberately compact: single line,
+// ellipsised, 13px dimmed copy, in rows ~36px tall whose action buttons
+// (edit / remove / steer) the dock centers inside a 180px list window.
+// Markdown blocks there inflate the row (measured 57-80px+ for ordinary
+// queued text), leak the assistant font size into the dimmed preview, and
+// break the inline ellipsis span (block boxes inside an inline box), which
+// pushes the centered action buttons toward and past the list clip — the
+// "buttons disappear" symptom. The dock root carries `data-queue-dock=""`,
+// so the renderer below detects that ancestry after mount (useLayoutEffect,
+// pre-paint) and draws those nodes as plain inherited text instead — exactly
+// what the built-in renderer would have drawn there.
+//
 // Plain JavaScript inside DSH's module wrapper, so this package needs no build
 // step: React and the markdown primitives come from the shell's module table.
 window.__ModuleLoader__.load({
@@ -154,17 +169,35 @@ window.__ModuleLoader__.load({
       // Same source the built-in PlainUserText reads, so whitespace-policy
       // display data keeps working.
       const text = node.data.display ?? node.data.text;
+      // Queue-dock ancestry, re-checked after every render so a node moving
+      // between placements follows its container. useLayoutEffect runs
+      // pre-paint, so the switch never flashes markdown first.
+      const hostRef = React.useRef(null);
+      const [inQueueDock, setInQueueDock] = React.useState(false);
+      React.useLayoutEffect(() => {
+        const el = hostRef.current;
+        const inside = el ? !!el.closest('[data-queue-dock]') : false;
+        setInQueueDock((prev) => (prev === inside ? prev : inside));
+      });
       if (MarkdownText === undefined) {
         // Primitives unavailable at boot: degrade to the plain-text look.
         return h('span', null, text);
       }
+      if (inQueueDock) {
+        // Compact preview inside the queue dock: plain inherited text, so the
+        // dock's single-line ellipsis, 13px dimmed copy and row metrics stay
+        // exactly as the built-in renderer left them. No white-space override
+        // here — the preview span's own nowrap must keep applying.
+        return h('div', { ref: hostRef, style: { display: 'contents' } }, text);
+      }
       // Box-less (display:contents) wrapper resetting the bubble's inherited
       // white-space:pre-wrap back to normal — see the layout-parity note at
       // the top of this file. Without it the parser's between-block newline
-      // text nodes would render as extra blank lines.
+      // text nodes would render as extra blank lines. The ref stays on the
+      // wrapper so the queue gate keeps working in bubble placements too.
       return h(
         'div',
-        { style: { display: 'contents', whiteSpace: 'normal' } },
+        { ref: hostRef, style: { display: 'contents', whiteSpace: 'normal' } },
         h(MarkdownText, { text, streaming: false, labels }),
       );
     }

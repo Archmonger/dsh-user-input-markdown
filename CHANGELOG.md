@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+- Queue dock gate: queued and sending message previews inside the session
+  queue dock (`[data-queue-dock]`) now render as plain inherited text instead
+  of markdown. Markdown blocks there inflated queue rows (measured 57-80px+
+  against the native 36px), leaked the assistant font size into the dimmed
+  13px preview, and broke the inline single-line ellipsis span, which pushed
+  the row-centered action buttons (edit / remove / steer) toward and past the
+  dock's list clip. Submitted chat bubbles keep full markdown rendering.
+
 ## 0.1.0 — 2026-12-08
 
 - Initial public release.

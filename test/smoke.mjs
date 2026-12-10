@@ -13,6 +13,9 @@
 //   (layout parity with the assistant area) and renders
 //   node.data.display ?? node.data.text with reference-stable labels and
 //   streaming: false,
+// - the queue gate: nodes mounted under [data-queue-dock] (the session queue
+//   dock's compact previews) degrade to plain inherited text instead of
+//   markdown, and flip back when moved out of the dock,
 // - graceful degradation when the primitives module is unavailable.
 //
 // Run with: node test/smoke.mjs
@@ -68,9 +71,38 @@ assert.equal(config.id, 'dsh-user-input-markdown');
 assert.equal(typeof config.factory, 'function');
 
 // --- stubs ---
+// Minimal hook runner: a render scope per component invocation batch so the
+// queue-gate scenario can mount, run the layout effect against a fake DOM
+// ancestor, and re-render from the recorded state.
+let scope = null;
+function resetScope() {
+  scope = { idx: 0, refs: [], states: [], effects: [] };
+}
+resetScope();
+function resetEffects() {
+  scope.effects = [];
+}
 const reactStub = {
   createElement: (type, props, ...children) => ({ type, props, children }),
   useMemo: (fn) => fn(),
+  useRef: (init) => {
+    const i = scope.idx++;
+    if (!(i in scope.refs)) scope.refs[i] = { current: init };
+    return scope.refs[i];
+  },
+  useState: (init) => {
+    const i = scope.idx++;
+    if (!(i in scope.states)) scope.states[i] = init;
+    return [
+      scope.states[i],
+      (update) => {
+        scope.states[i] = typeof update === 'function' ? update(scope.states[i]) : update;
+      },
+    ];
+  },
+  useLayoutEffect: (fn) => {
+    scope.effects.push(fn);
+  },
 };
 function MarkdownTextStub() {}
 const primitivesStub = { MarkdownText: MarkdownTextStub };
@@ -174,6 +206,49 @@ const displayElement = component(
   { node: { data: { text: 'raw', display: 'shown' } }, t },
 );
 assert.equal(Array.from(displayElement.children)[0].props.text, 'shown');
+
+// --- queue gate: dock previews stay plain text, bubbles keep markdown ---
+const node = { data: { text: '**bold**' } };
+
+// 1. Mount outside the dock: layout effect confirms plain ancestry absence.
+resetScope();
+const bubbleElement = component({ node, t });
+assert.equal(bubbleElement.type, 'div');
+assert.equal(bubbleElement.props.style.whiteSpace, 'normal');
+assert.equal(Array.from(bubbleElement.children)[0].type, MarkdownTextStub);
+scope.refs[0].current = {
+  closest: (selector) => (selector === '[data-queue-dock]' ? null : null),
+};
+scope.effects.forEach((fn) => fn());
+resetEffects();
+
+// 2. Mount inside the queue dock: after the pre-paint layout effect flips the
+//    state, the same node renders as plain inherited text (no white-space
+//    override, no MarkdownText) so the dock keeps its compact single-line
+//    ellipsised preview and stable row metrics.
+resetScope();
+component({ node, t });
+scope.refs[0].current = {
+  closest: (selector) => (selector === '[data-queue-dock]' ? { fake: true } : null),
+};
+scope.effects.forEach((fn) => fn());
+assert.equal(scope.states[1], true, 'queue ancestry must flip the gate state');
+resetEffects();
+scope.idx = 0;
+const dockElement = component({ node, t });
+assert.equal(dockElement.type, 'div');
+assert.equal(dockElement.props.style.display, 'contents');
+assert.equal(dockElement.props.style.whiteSpace, undefined, 'dock preview must inherit the preview span nowrap');
+assert.equal(Array.from(dockElement.children).join(''), '**bold**', 'dock preview must be plain text');
+
+// 3. Moving back out of the dock restores markdown on the next layout pass.
+scope.refs[0].current = { closest: () => null };
+scope.effects.forEach((fn) => fn());
+assert.equal(scope.states[1], false, 'leaving the dock must clear the gate state');
+resetEffects();
+scope.idx = 0;
+const backElement = component({ node, t });
+assert.equal(Array.from(backElement.children)[0].type, MarkdownTextStub);
 
 // --- graceful degradation when primitives are unavailable ---
 const degraded = runFactory({ subpathThrows: true, rootThrows: true });

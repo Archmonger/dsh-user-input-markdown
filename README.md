@@ -81,6 +81,11 @@ labels, `streaming: false`), and both graceful-degradation paths.
   `MarkdownText` — user bubbles lay out identically to LLM responses.
 - Markdown block elements (headings, lists, code fences) get their normal
   block styling inside the bubble, as in assistant messages.
+- Queued message previews are exempt: the session queue dock draws compact
+  previews of its own (single line, ellipsised, dimmed 13px copy). The plugin
+  detects the dock's `[data-queue-dock]` ancestry and draws those nodes as
+  plain text there, preserving the dock's row metrics and action buttons
+  (edit / remove / steer). Submitted bubbles keep full markdown rendering.
 
 ## Listing
 
@@ -153,6 +158,10 @@ node test/smoke.mjs   # 结构化 + 行为冒烟测试（无需浏览器）
   `normal` —— 用户气泡的排版与 LLM 回复完全一致。
 - Markdown 块级元素（标题、列表、代码围栏）在气泡中获得与助手消息
   相同的常规块级样式。
+- 排队消息预览不受影响：会话队列 dock 自带紧凑预览（单行、省略号、
+  13px 暗色文字）。插件会检测 dock 的 `[data-queue-dock]` 祖先节点，
+  该上下文中的节点按纯文本绘制，保留 dock 的行高与操作按钮
+  （编辑 / 移除 / 转向）。已提交的气泡仍渲染完整 Markdown。
 
 ### 收录声明
 
