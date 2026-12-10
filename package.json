@@ -1,6 +1,6 @@
 {
   "name": "dsh-user-input-markdown",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Render submitted user chat bubbles as markdown in DSH, using the same native MarkdownText path DSH uses for LLM responses.",
   "type": "module",
   "main": "index.js",

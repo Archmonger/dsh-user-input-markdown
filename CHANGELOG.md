@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased
+## 0.1.1 — 2026-12-09
 
 - Queue dock gate: queued and sending message previews inside the session
   queue dock (`[data-queue-dock]`) now render as plain inherited text instead
